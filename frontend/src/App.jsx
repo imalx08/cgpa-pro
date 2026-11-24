@@ -1,0 +1,33 @@
+import {useEffect,useState} from 'react'
+import {NavLink,Routes,Route,Navigate} from 'react-router-dom'
+import {api} from './api.js'
+import Dashboard from './pages/Dashboard.jsx'
+import Calculator from './pages/Calculator.jsx'
+import Semesters from './pages/Semesters.jsx'
+import Reports from './pages/Reports.jsx'
+import Profile from './pages/Profile.jsx'
+
+const links=[['/','📊 Dashboard'],['/calculator','🧮 Calculator'],['/semesters','📚 Semesters'],['/reports','📄 Reports'],['/profile','👤 Profile']]
+
+export default function App({onLogout}){
+  const [profile,setProfile]=useState(null)
+  useEffect(()=>{api('/profile').then(setProfile).catch(()=>onLogout())},[])
+  if(!profile)return <p className="muted" style={{padding:24}}>Loading…</p>
+  return <div className="shell">
+    <aside>
+      <h1>CGPA<span>Pro</span></h1>
+      {links.map(([to,label])=><NavLink key={to} to={to} end={to==='/'}>{label}</NavLink>)}
+      <button onClick={onLogout}>Log out</button>
+    </aside>
+    <section className="page">
+      <Routes>
+        <Route path="/" element={<Dashboard profile={profile}/>}/>
+        <Route path="/calculator" element={<Calculator profile={profile}/>}/>
+        <Route path="/semesters" element={<Semesters profile={profile}/>}/>
+        <Route path="/reports" element={<Reports profile={profile}/>}/>
+        <Route path="/profile" element={<Profile profile={profile} setProfile={setProfile}/>}/>
+        <Route path="*" element={<Navigate to="/"/>}/>
+      </Routes>
+    </section>
+  </div>
+}
