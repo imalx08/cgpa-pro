@@ -9,7 +9,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/profile")
 public class ProfileController {
-  public record P(String email, String name, String degree, String branch, String scale, Double target) {}
+  public record P(String email, String name, String degree, String branch, String scale, Double target, String backlogRule) {}
   public record Pw(String oldPassword, String newPassword) {}
   private final UserRepo users; private final PasswordEncoder enc;
   public ProfileController(UserRepo users, PasswordEncoder enc) { this.users = users; this.enc = enc; }
@@ -17,7 +17,7 @@ public class ProfileController {
   private User me(Authentication a) {
     return users.findById((Long) a.getPrincipal()).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
   }
-  private P dto(User u) { return new P(u.email, u.name, u.degree, u.branch, u.scale, u.target); }
+  private P dto(User u) { return new P(u.email, u.name, u.degree, u.branch, u.scale, u.target, u.backlogRule); }
 
   @GetMapping public P get(Authentication a) { return dto(me(a)); }
 
@@ -26,6 +26,7 @@ public class ProfileController {
     u.name = p.name(); u.degree = p.degree(); u.branch = p.branch();
     if (p.scale() != null) u.scale = p.scale();
     if (p.target() != null) u.target = p.target();
+    if (p.backlogRule() != null) u.backlogRule = p.backlogRule();
     return dto(users.save(u));
   }
 

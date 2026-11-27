@@ -8,4 +8,5 @@ public class User {
   public String name, degree, branch;
   public String scale = "Standard 10-point";
   public Double target = 8.5;
+  public String backlogRule = "replace";
 }

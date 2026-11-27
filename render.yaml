@@ -1,0 +1,26 @@
+databases:
+  - name: cgpa-db
+    plan: free
+    databaseName: cgpa
+services:
+  - type: web
+    name: cgpa-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    envVars:
+      - key: DB_HOST
+        fromDatabase: {name: cgpa-db, property: host}
+      - key: DB_PORT
+        fromDatabase: {name: cgpa-db, property: port}
+      - key: DB_NAME
+        fromDatabase: {name: cgpa-db, property: database}
+      - key: DB_USER
+        fromDatabase: {name: cgpa-db, property: user}
+      - key: DB_PASS
+        fromDatabase: {name: cgpa-db, property: password}
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
