@@ -7,9 +7,10 @@ import Semesters from './pages/Semesters.jsx'
 import Reports from './pages/Reports.jsx'
 import Planner from './pages/Planner.jsx'
 import Backlogs from './pages/Backlogs.jsx'
+import Compare from './pages/Compare.jsx'
 import Profile from './pages/Profile.jsx'
 
-const links=[['/','📊 Dashboard'],['/calculator','🧮 Calculator'],['/semesters','📚 Semesters'],['/planner','🎯 Goal planner'],['/backlogs','♻️ Backlogs'],['/reports','📄 Reports'],['/profile','👤 Profile']]
+const links=[['/','📊 Dashboard'],['/calculator','🧮 Calculator'],['/semesters','📚 Semesters'],['/planner','🎯 Goal planner'],['/compare','⚖️ Compare'],['/backlogs','♻️ Backlogs'],['/reports','📄 Reports'],['/profile','👤 Profile']]
 
 export default function App({onLogout}){
   const [profile,setProfile]=useState(null)
@@ -27,6 +28,7 @@ export default function App({onLogout}){
         <Route path="/calculator" element={<Calculator profile={profile}/>}/>
         <Route path="/semesters" element={<Semesters profile={profile}/>}/>
         <Route path="/planner" element={<Planner profile={profile}/>}/>
+        <Route path="/compare" element={<Compare/>}/>
         <Route path="/backlogs" element={<Backlogs profile={profile}/>}/>
         <Route path="/reports" element={<Reports profile={profile}/>}/>
         <Route path="/profile" element={<Profile profile={profile} setProfile={setProfile}/>}/>

@@ -24,6 +24,10 @@ export default function Calculator({profile}){
     await api('/semesters','POST',{name,subjects:s.subjects.map(x=>({...x,credits:+x.credits||0,gp:gp(x)}))})
     setMsg('Saved to Semesters ✓ (saved semesters count toward your history)')
   }
+  const order=[...new Set(Object.values(scale))].sort((x,y)=>x-y)
+  const totalCr=(+s.prevCredits||0)+s.subjects.reduce((t,x)=>t+(+x.credits||0),0)
+  const wins=s.subjects.map(x=>{const up=order.find(v=>v>gp(x));if(up===undefined||!totalCr)return null
+    return{n:x.name||'Unnamed subject',from:x.grade,to:grades.find(g=>scale[g]===up),d:(+x.credits||0)*(up-gp(x))/totalCr}}).filter(Boolean).sort((x,y)=>y.d-x.d).slice(0,3)
   return <>
     <div className="top"><h1>Calculator</h1><button onClick={fromHistory}>Use my saved history</button></div>
     <section className="hero">
@@ -64,6 +68,8 @@ export default function Calculator({profile}){
         <XAxis dataKey="n" stroke="#8b93b3"/><YAxis domain={[0,max]} stroke="#8b93b3"/><Tooltip/>
         <Bar dataKey="p" radius={[8,8,0,0]}>{s.subjects.map((x,i)=><Cell key={i} fill={gp(x)>=9?'#34d399':gp(x)>=7?'#818cf8':'#f87171'}/>)}</Bar></BarChart></ResponsiveContainer></div>
     </section>
+    {wins.length>0&&<section className="card"><h2>Quick wins</h2>
+      {wins.map((w,i)=><p key={i} style={{margin:'6px 0'}}>Raise <b>{w.n}</b> from {w.from} to {w.to}: CGPA <b className="good">+{f(w.d)}</b></p>)}</section>}
     {msg&&<div className="ok">{msg}</div>}
   </>
 }

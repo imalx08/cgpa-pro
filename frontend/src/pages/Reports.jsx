@@ -8,11 +8,20 @@ const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.creat
 const q=v=>`"${String(v??'').replace(/"/g,'""')}"`
 
 export default function Reports({profile}){
-  const [sum,setSum]=useState(null),[sems,setSems]=useState([])
+  const [sum,setSum]=useState(null),[sems,setSems]=useState([]),[msg,setMsg]=useState('')
   useEffect(()=>{api('/summary').then(setSum).catch(()=>{});api('/semesters').then(setSems).catch(()=>{})},[])
   if(!sum)return null
   const who=profile.name||profile.email
 
+  const restore=async e=>{
+    const file=e.target.files[0];if(!file)return
+    try{
+      const d=JSON.parse(await file.text());if(!Array.isArray(d.semesters))throw new Error('This is not a CGPA backup file')
+      for(const s of d.semesters)await api('/semesters','POST',{name:s.name,subjects:s.subjects.map(({name,code,credits,grade,gp})=>({name,code,credits,grade,gp}))})
+      const [a,b]=await Promise.all([api('/summary'),api('/semesters')]);setSum(a);setSems(b);setMsg(`Restored ${d.semesters.length} semesters`)
+    }catch(err){setMsg(err.message)}
+    e.target.value=''
+  }
   const pdf=()=>{
     const d=new jsPDF();d.setFontSize(18);d.text('Academic Performance Report',14,18)
     d.setFontSize(10);d.text(`${who} - ${[profile.degree,profile.branch].filter(Boolean).join(', ')}`,14,26)
@@ -35,8 +44,9 @@ export default function Reports({profile}){
         <button className="p" onClick={pdf} disabled={!sems.length}>PDF report</button>
         <button onClick={csv} disabled={!sems.length}>CSV (Excel)</button>
         <button onClick={()=>dl('cgpa-backup.json',JSON.stringify({profile,semesters:sems},null,2),'application/json')}>Backup (JSON)</button>
+        <label className="filebtn">Restore backup<input type="file" accept="application/json" hidden onChange={restore}/></label>
         <button onClick={()=>window.print()}>Print</button></div>
-      <p className="muted">PDF includes your semester summary and every subject table. CSV opens directly in Excel.</p></section>
+      <p className="muted">PDF includes your semester summary and every subject table. CSV opens directly in Excel. Restore adds the semesters from a backup file to this account.</p>{msg&&<p className="good">{msg}</p>}</section>
     <section className="card"><h2>Summary</h2>
       <p>CGPA <b>{f(sum.cgpa)}</b> over <b>{sum.credits}</b> credits</p>
       <table className="tbl"><thead><tr><th>Semester</th><th>SGPA</th><th>Credits</th><th>CGPA so far</th></tr></thead>

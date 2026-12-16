@@ -13,3 +13,5 @@ Register on first launch; each account only sees its own semesters. Set `JWT_SEC
 Pages: Dashboard, Calculator, Semesters (edit in place), Reports (PDF/CSV/JSON/print), Profile. Data lives in `semester`, `subject_row` and `app_user` tables. Records saved with v2 (table `saved`) are not migrated.
 ## v4
 Goal planner (required SGPA per remaining semester, what-if slider) and Backlogs (attempts, cleared grade, replace-or-both rule in Profile). Deployment files: render.yaml, backend/Dockerfile, DEPLOY.md.
+## v5
+Compare two semesters, achievements on the dashboard, "quick wins" suggestions in the calculator, and restore from a JSON backup.
