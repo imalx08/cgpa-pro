@@ -4,7 +4,7 @@ import {api} from '../api.js'
 import {SCALES,DEF,f} from '../scales.js'
 
 export default function Planner({profile}){
-  const max=Math.max(...Object.values(SCALES[profile.scale]||SCALES[DEF]))
+  const max=Math.max(...Object.values(profile.grades))
   const [s,setS]=useState({cgpa:0,credits:0,target:profile.target??8.5,sems:2,per:22,x:max-1})
   useEffect(()=>{api('/summary').then(d=>setS(p=>({...p,cgpa:+d.cgpa.toFixed(2),credits:d.credits}))).catch(()=>{})},[])
   const set=(k,v)=>setS(p=>({...p,[k]:v}))

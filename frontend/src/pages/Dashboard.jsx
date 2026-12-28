@@ -9,7 +9,7 @@ export default function Dashboard({profile}){
   useEffect(()=>{api('/summary').then(setSum).catch(()=>{});api('/semesters').then(setSems).catch(()=>{})},[])
   if(!sum)return null
   const target=profile.target??8.5,pct=Math.min(100,100*sum.cgpa/target)
-  const max=Math.max(...Object.values(SCALES[profile.scale]||SCALES[DEF])),rows=sum.semesters
+  const max=Math.max(...Object.values(profile.grades)),rows=sum.semesters
   const ach=[
     ['🚀','First semester','Save your first semester',rows.length>=1],
     ['📚','Three semesters','Save 3 semesters',rows.length>=3],

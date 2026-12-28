@@ -3,7 +3,7 @@ import {api} from '../api.js'
 import {SCALES,DEF,f} from '../scales.js'
 
 export default function Backlogs({profile}){
-  const scale=SCALES[profile.scale]||SCALES[DEF],grades=Object.keys(scale),rule=profile.backlogRule||'replace'
+  const scale=profile.grades,grades=Object.keys(scale),rule=profile.backlogRule||'replace'
   const [list,setList]=useState(null),[sum,setSum]=useState({cgpa:0,credits:0}),[g,setG]=useState(grades[2]||grades[0]),[n,setN]=useState({subject:'',code:'',credits:3})
   const load=()=>api('/backlogs').then(setList).catch(()=>setList([]))
   useEffect(()=>{load();api('/summary').then(setSum).catch(()=>{})},[])

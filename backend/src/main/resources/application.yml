@@ -1,9 +1,23 @@
-server.port: ${PORT:8080}
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:cgpa}}
     username: ${DB_USER:postgres}
     password: ${DB_PASS:postgres}
-  jpa.hibernate.ddl-auto: update
-server.error.include-message: always
-jwt.secret: ${JWT_SECRET:dev-only-change-me-dev-only-change-me-123456}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 0
+jwt:
+  secret: ${JWT_SECRET:}
+  access-minutes: 15
+app:
+  rate-limit: ${RATE_LIMIT:10}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

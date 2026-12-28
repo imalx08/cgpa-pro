@@ -1,31 +1,22 @@
 package com.cgpa.web;
-import com.cgpa.model.*;
+import com.cgpa.dto.Api.*;
+import com.cgpa.service.BacklogService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/backlogs")
+@RequestMapping("/api/v1/backlogs")
 public class BacklogController {
-  private final BacklogRepo repo;
-  public BacklogController(BacklogRepo repo) { this.repo = repo; }
-  private static Long uid(Authentication a) { return (Long) a.getPrincipal(); }
-
-  @GetMapping public List<Backlog> list(Authentication a) { return repo.findByUserIdOrderByIdAsc(uid(a)); }
-
-  @PostMapping public Backlog create(@RequestBody Backlog b, Authentication a) {
-    b.id = null; b.userId = uid(a); return repo.save(b);
-  }
-  @PutMapping("/{id}") public Backlog update(@PathVariable Long id, @RequestBody Backlog in, Authentication a) {
-    var b = repo.findById(id).filter(x -> uid(a).equals(x.userId))
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Backlog not found"));
-    b.subject = in.subject; b.code = in.code; b.credits = in.credits; b.attempts = in.attempts;
-    b.status = in.status; b.failGp = in.failGp; b.clearedGrade = in.clearedGrade; b.clearedGp = in.clearedGp;
-    return repo.save(b);
-  }
-  @DeleteMapping("/{id}") public void delete(@PathVariable Long id, Authentication a) {
-    repo.findById(id).filter(x -> uid(a).equals(x.userId)).ifPresent(repo::delete);
-  }
+  private final BacklogService svc;
+  public BacklogController(BacklogService svc) { this.svc = svc; }
+  @GetMapping public List<BacklogOut> list(Authentication a) { return svc.list(ApiSupport.uid(a)); }
+  @PostMapping @ResponseStatus(HttpStatus.CREATED)
+  public BacklogOut create(@Valid @RequestBody BacklogIn in, Authentication a) { return svc.create(ApiSupport.uid(a), in); }
+  @PutMapping("/{id}")
+  public BacklogOut update(@PathVariable Long id, @Valid @RequestBody BacklogIn in, Authentication a) { return svc.update(ApiSupport.uid(a), id, in); }
+  @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void delete(@PathVariable Long id, Authentication a) { svc.delete(ApiSupport.uid(a), id); }
 }

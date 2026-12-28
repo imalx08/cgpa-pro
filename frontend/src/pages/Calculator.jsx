@@ -5,7 +5,7 @@ import {SCALES,DEF,f} from '../scales.js'
 const sub=(name,code,credits,grade)=>({name,code,credits,grade})
 
 export default function Calculator({profile}){
-  const scale=SCALES[profile.scale]||SCALES[DEF],grades=Object.keys(scale),max=Math.max(...Object.values(scale)),gp=x=>scale[x.grade]??0
+  const scale=profile.grades,grades=Object.keys(scale),max=Math.max(...Object.values(scale)),gp=x=>scale[x.grade]??0
   const [s,setS]=useState({prevCgpa:0,prevCredits:0,target:profile.target??8.5,remaining:60,
     subjects:[sub('','',4,grades[1]),sub('','',4,grades[1]),sub('','',3,grades[1])]})
   const [res,setRes]=useState(null),[msg,setMsg]=useState('')
@@ -21,8 +21,10 @@ export default function Calculator({profile}){
   },[s])
   const save=async()=>{
     const name=prompt('Semester name (e.g. Sem 3)');if(!name)return
-    await api('/semesters','POST',{name,subjects:s.subjects.map(x=>({...x,credits:+x.credits||0,gp:gp(x)}))})
-    setMsg('Saved to Semesters ✓ (saved semesters count toward your history)')
+    try{
+      await api('/semesters','POST',{name,subjects:s.subjects.map((x,i)=>({name:x.name||`Subject ${i+1}`,code:x.code||'',credits:+x.credits||0,grade:x.grade}))})
+      setMsg('Saved to Semesters ✓ (saved semesters count toward your history)')
+    }catch(e){setMsg(e.message)}
   }
   const order=[...new Set(Object.values(scale))].sort((x,y)=>x-y)
   const totalCr=(+s.prevCredits||0)+s.subjects.reduce((t,x)=>t+(+x.credits||0),0)

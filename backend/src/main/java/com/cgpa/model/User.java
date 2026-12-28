@@ -9,4 +9,5 @@ public class User {
   public String scale = "Standard 10-point";
   public Double target = 8.5;
   public String backlogRule = "replace";
+  public Double requiredCredits = 160.0;
 }

@@ -9,7 +9,7 @@ export default function Auth({onAuth}){
     try{
       const r=await fetch(`${API}/auth/${mode}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})})
       const d=await r.json().catch(()=>({}))
-      if(!r.ok)setErr(d.message||'Something went wrong');else onAuth(d.token)
+      if(!r.ok)setErr(d.message||'Something went wrong');else onAuth(d)
     }catch{setErr('Backend not reachable at '+API)}
     setBusy(false)
   }
