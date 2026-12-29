@@ -31,6 +31,9 @@ public class SemesterController {
   @DeleteMapping("/semesters/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable Long id, Authentication a) { svc.delete(ApiSupport.uid(a), id); }
 
+  @PostMapping("/semesters/recalculate")
+  public RecalcOut recalculate(Authentication a) { return svc.recalculate(ApiSupport.uid(a)); }
+
   @GetMapping("/subjects")
   public ResponseEntity<List<SubjectView>> subjects(Authentication a, @PageableDefault(size = 50, sort = "name") Pageable p) {
     Page<SubjectView> page = svc.subjects(ApiSupport.uid(a), p);

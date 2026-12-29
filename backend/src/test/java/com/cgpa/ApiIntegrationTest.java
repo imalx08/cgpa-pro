@@ -120,4 +120,66 @@ class ApiIntegrationTest {
         .andExpect(status().isOk()).andExpect(jsonPath("$.summary.semesters.length()").value(1))
         .andExpect(jsonPath("$.subjects[0].name").value("Java"));
   }
+
+  private JsonNode createSemesterJson(String tok, String body) throws Exception {
+    return om.readTree(send("/api/v1/semesters", tok, body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+  }
+  private long createBacklog(String tok, long subjectId) throws Exception {
+    String body = "{\"subject\":\"Java\",\"code\":\"C1\",\"credits\":4,\"attempts\":1,\"status\":\"pending\","
+        + "\"failGp\":0,\"clearedGp\":0,\"subjectId\":" + subjectId + "}";
+    return om.readTree(send("/api/v1/backlogs", tok, body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+  }
+  private void setProfile(String tok, String json) throws Exception {
+    mvc.perform(put("/api/v1/profile").header("Authorization", "Bearer " + tok)
+        .contentType(MediaType.APPLICATION_JSON).content(json)).andExpect(status().isOk());
+  }
+
+  @Test void clearingABacklogReplacesTheFailedGrade() throws Exception {
+    String tok = token();
+    JsonNode sem = createSemesterJson(tok, semester(subject("Java", "C1", "4", "F")));
+    long semId = sem.get("id").asLong(), subjectId = sem.get("subjects").get(0).get("id").asLong();
+    long blId = createBacklog(tok, subjectId);
+    send("/api/v1/backlogs/" + blId + "/clear", tok, "{\"grade\":\"A\"}")
+        .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("cleared"));
+    mvc.perform(get("/api/v1/semesters/" + semId).header("Authorization", "Bearer " + tok))
+        .andExpect(jsonPath("$.subjects[0].grade").value("A")).andExpect(jsonPath("$.subjects[0].gp").value(8.0));
+  }
+
+  @Test void bothAttemptsRuleAddsARetakeInsteadOfReplacing() throws Exception {
+    String tok = token();
+    setProfile(tok, "{\"backlogRule\":\"both\"}");
+    JsonNode sem = createSemesterJson(tok, semester(subject("Java", "C1", "4", "F")));
+    long semId = sem.get("id").asLong(), subjectId = sem.get("subjects").get(0).get("id").asLong();
+    long blId = createBacklog(tok, subjectId);
+    send("/api/v1/backlogs/" + blId + "/clear", tok, "{\"grade\":\"A\"}").andExpect(status().isOk());
+    mvc.perform(get("/api/v1/semesters/" + semId).header("Authorization", "Bearer " + tok))
+        .andExpect(jsonPath("$.subjects.length()").value(2))
+        .andExpect(jsonPath("$.subjects[0].grade").value("F"))
+        .andExpect(jsonPath("$.subjects[1].name").value("Java (attempt 2)"));
+  }
+
+  @Test void aBacklogCannotLinkToAnotherStudentsSubject() throws Exception {
+    JsonNode sem = createSemesterJson(token(), semester(subject("Java", "C1", "4", "F")));
+    String body = "{\"subject\":\"Java\",\"credits\":4,\"attempts\":1,\"status\":\"pending\",\"failGp\":0,\"clearedGp\":0,\"subjectId\":"
+        + sem.get("subjects").get(0).get("id").asLong() + "}";
+    send("/api/v1/backlogs", token(), body).andExpect(status().isBadRequest());
+  }
+
+  @Test void recalculateRefreshesGradePointsAfterSwitchingScale() throws Exception {
+    String tok = token();
+    long id = createSemester(tok, semester(subject("Java", "C1", "4", "A")));
+    send("/api/v1/scales", tok, "{\"name\":\"Four\",\"points\":{\"A\":4,\"F\":0}}").andExpect(status().isCreated());
+    setProfile(tok, "{\"scale\":\"Four\"}");
+    send("/api/v1/semesters/recalculate", tok, "{}").andExpect(status().isOk()).andExpect(jsonPath("$.updated").value(1));
+    mvc.perform(get("/api/v1/semesters/" + id).header("Authorization", "Bearer " + tok))
+        .andExpect(jsonPath("$.subjects[0].gp").value(4.0));
+  }
+
+  @Test void failedCreditsCanBeExcludedFromCgpa() throws Exception {
+    String tok = token();
+    createSemester(tok, semester(subject("Java", "C1", "4", "A") + "," + subject("DSA", "C2", "4", "F")));
+    mvc.perform(get("/api/v1/summary").header("Authorization", "Bearer " + tok)).andExpect(jsonPath("$.semesters[0].sgpa").value(4.0));
+    setProfile(tok, "{\"countFailedCredits\":false}");
+    mvc.perform(get("/api/v1/summary").header("Authorization", "Bearer " + tok)).andExpect(jsonPath("$.semesters[0].sgpa").value(8.0));
+  }
 }

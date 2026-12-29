@@ -8,4 +8,5 @@ public class Backlog {
   public String status = "pending";
   public double credits, failGp, clearedGp;
   public int attempts = 1;
+  public Long subjectId;   // the failed subject this backlog tracks (optional)
 }

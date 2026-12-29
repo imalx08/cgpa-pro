@@ -10,4 +10,6 @@ public class User {
   public Double target = 8.5;
   public String backlogRule = "replace";
   public Double requiredCredits = 160.0;
+  public Boolean countFailedCredits = true;
+  public Double passPoints = 1.0;
 }

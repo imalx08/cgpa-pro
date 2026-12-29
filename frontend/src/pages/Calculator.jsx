@@ -15,7 +15,7 @@ export default function Calculator({profile}){
   useEffect(()=>{fromHistory()},[])
   useEffect(()=>{
     const t=setTimeout(()=>api('/analyze','POST',{prevCgpa:+s.prevCgpa,prevCredits:+s.prevCredits,targetCgpa:+s.target,
-      remainingCredits:+s.remaining,minGp:Math.min(...Object.values(scale).filter(v=>v>0)),maxGp:max,
+      remainingCredits:+s.remaining,minGp:Math.min(...Object.values(scale).filter(v=>v>0)),maxGp:max,countFailed:profile.countFailedCredits??true,passGp:profile.passPoints??1,
       subjects:s.subjects.map(x=>({name:x.name,code:x.code,credits:+x.credits||0,gp:gp(x)}))}).then(setRes).catch(()=>{}),250)
     return ()=>clearTimeout(t)
   },[s])

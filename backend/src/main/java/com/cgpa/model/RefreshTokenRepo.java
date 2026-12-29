@@ -8,4 +8,6 @@ public interface RefreshTokenRepo extends JpaRepository<RefreshToken, Long> {
   Optional<RefreshToken> findByTokenHash(String tokenHash);
   @Modifying @Query("update RefreshToken t set t.revoked = true where t.userId = :uid")
   void revokeAll(@Param("uid") Long uid);
+  @Modifying @Query("delete from RefreshToken t where t.expiresAt < :now")
+  int deleteExpired(@Param("now") long now);
 }

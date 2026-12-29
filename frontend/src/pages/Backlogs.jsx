@@ -1,23 +1,35 @@
 import {useEffect,useState} from 'react'
 import {api} from '../api.js'
-import {SCALES,DEF,f} from '../scales.js'
+import {f} from '../scales.js'
 
 export default function Backlogs({profile}){
-  const scale=profile.grades,grades=Object.keys(scale),rule=profile.backlogRule||'replace'
-  const [list,setList]=useState(null),[sum,setSum]=useState({cgpa:0,credits:0}),[g,setG]=useState(grades[2]||grades[0]),[n,setN]=useState({subject:'',code:'',credits:3})
-  const load=()=>api('/backlogs').then(setList).catch(()=>setList([]))
-  useEffect(()=>{load();api('/summary').then(setSum).catch(()=>{})},[])
+  const scale=profile.grades,grades=Object.keys(scale),rule=profile.backlogRule||'replace',pass=profile.passPoints??1
+  const [list,setList]=useState(null),[subjects,setSubjects]=useState([]),[sum,setSum]=useState({cgpa:0,credits:0})
+  const [g,setG]=useState(grades[1]||grades[0]),[n,setN]=useState({subject:'',code:'',credits:3}),[msg,setMsg]=useState('')
+  const load=()=>Promise.all([
+    api('/backlogs').then(setList),
+    api('/subjects?size=500&sort=gp,asc').then(setSubjects),
+    api('/summary').then(setSum)]).catch(e=>{setList(l=>l||[]);setMsg(e.message)})
+  useEffect(()=>{load()},[])
   if(!list)return null
-  const add=async()=>{if(!n.subject.trim())return
-    await api('/backlogs','POST',{...n,credits:+n.credits||0,failGp:0,attempts:1,status:'pending'});setN({subject:'',code:'',credits:3});load()}
-  const upd=(b,patch)=>api('/backlogs/'+b.id,'PUT',{...b,...patch}).then(load)
+  const tracked=new Set(list.map(b=>b.subjectId).filter(Boolean))
+  const failing=subjects.filter(s=>s.gp<pass&&!tracked.has(s.id))
+  const fail=e=>setMsg(e.message)
+  const track=s=>api('/backlogs','POST',{subject:s.name,code:s.code||'',credits:s.credits,attempts:1,status:'pending',failGp:s.gp,clearedGp:0,subjectId:s.id}).then(load).catch(fail)
+  const add=()=>{if(!n.subject.trim())return
+    api('/backlogs','POST',{subject:n.subject,code:n.code,credits:+n.credits||0,attempts:1,status:'pending',failGp:0,clearedGp:0}).then(()=>{setN({subject:'',code:'',credits:3});load()}).catch(fail)}
+  const clear=b=>api('/backlogs/'+b.id+'/clear','POST',{grade:g}).then(()=>{setMsg(`${b.subject} cleared with ${g}`);load()}).catch(fail)
   const pending=list.filter(b=>b.status!=='cleared')
   let pts=sum.cgpa*sum.credits,c=sum.credits
   pending.forEach(b=>{if(rule==='replace')pts+=b.credits*(scale[g]-b.failGp);else{pts+=b.credits*scale[g];c+=b.credits}})
   const after=c?pts/c:0
   return <>
     <div className="top"><h1>Backlogs</h1></div>
-    <section className="card"><h2>Add a backlog</h2>
+    {msg&&<div className="ok">{msg}</div>}
+    {failing.length>0&&<section className="card"><h2>Failed subjects you are not tracking</h2>
+      {failing.map(s=><div className="saved" key={s.id}><span>{s.name} <small>{s.semesterName}, {s.credits} credits</small></span>
+        <button onClick={()=>track(s)}>Track as backlog</button></div>)}</section>}
+    <section className="card"><h2>Add a backlog by hand</h2>
       <div className="row" style={{gridTemplateColumns:'2fr 1fr .8fr auto'}}>
         <input placeholder="Subject" value={n.subject} onChange={e=>setN({...n,subject:e.target.value})}/>
         <input placeholder="Code" value={n.code} onChange={e=>setN({...n,code:e.target.value})}/>
@@ -27,16 +39,14 @@ export default function Backlogs({profile}){
       <label>Expected grade when cleared
         <select value={g} onChange={e=>setG(e.target.value)}>{grades.map(x=><option key={x}>{x}</option>)}</select></label>
       <p>Clearing {pending.length} pending backlog{pending.length===1?'':'s'} with <b>{g}</b> takes your CGPA from <b>{f(sum.cgpa)}</b> to <b className="good">{f(after)}</b>.</p>
-      <p className="muted" style={{fontSize:'.8rem'}}>Rule: {rule==='replace'?'the cleared grade replaces the failed one':'both attempts count'} (change it in Profile). This assumes the failed attempt is already in your saved semesters. After you pass, update that subject's grade in Semesters if your rule replaces it.</p></section>
+      <p className="muted" style={{fontSize:'.8rem'}}>Rule: {rule==='replace'?'the cleared grade replaces the failed one':'both attempts count, and the retake is added as a new subject in your latest semester'} (change it in Profile). Marking a backlog cleared applies this to your saved semesters automatically.</p></section>
     <section className="card"><h2>Your backlogs</h2>
       {!list.length?<p className="muted">No backlogs. Nice.</p>:
       <table className="tbl"><thead><tr><th>Subject</th><th>Credits</th><th>Attempts</th><th>Status</th><th/></tr></thead><tbody>
-        {list.map(b=><tr key={b.id}><td>{b.subject} <small>{b.code}</small></td><td>{b.credits}</td>
-          <td><button className="x" onClick={()=>upd(b,{attempts:Math.max(1,b.attempts-1)})}>-</button> {b.attempts} <button className="x" onClick={()=>upd(b,{attempts:b.attempts+1})}>+</button></td>
+        {list.map(b=><tr key={b.id}><td>{b.subject} <small>{b.code}</small></td><td>{b.credits}</td><td>{b.attempts}</td>
           <td>{b.status==='cleared'?`Cleared (${b.clearedGrade})`:'Pending'}</td>
-          <td>{b.status==='cleared'?<button onClick={()=>upd(b,{status:'pending',clearedGrade:null,clearedGp:0})}>Reopen</button>
-            :<button className="p" onClick={()=>upd(b,{status:'cleared',clearedGrade:g,clearedGp:scale[g]})}>Mark cleared ({g})</button>}
-            <button className="x" onClick={async()=>{await api('/backlogs/'+b.id,'DELETE');load()}}>×</button></td></tr>)}
+          <td>{b.status!=='cleared'&&<button className="p" onClick={()=>clear(b)}>Mark cleared ({g})</button>}
+            <button className="x" aria-label={`Delete ${b.subject}`} onClick={()=>api('/backlogs/'+b.id,'DELETE').then(load).catch(fail)}>×</button></td></tr>)}
       </tbody></table>}</section>
   </>
 }

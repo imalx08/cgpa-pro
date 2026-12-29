@@ -21,4 +21,12 @@ class CalcServiceTest {
     assertEquals(10.0, res.sgpa(), 1e-9);
     assertEquals(10.0, res.cgpa(), 1e-9);
   }
+
+  @Test void failedSubjectsCanBeLeftOutOfTheCalculation() {
+    var subs = List.of(new Subject("A", "", 4, 10), new Subject("B", "", 4, 0));
+    var counted = new CalcService().analyze(new Req(0, 0, 10, 0, 4, 10, subs));
+    var passedOnly = new CalcService().analyze(new Req(0, 0, 10, 0, 4, 10, subs, false, 1.0));
+    assertEquals(5.0, counted.sgpa(), 1e-9);
+    assertEquals(10.0, passedOnly.sgpa(), 1e-9);
+  }
 }

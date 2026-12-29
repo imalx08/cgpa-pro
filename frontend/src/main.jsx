@@ -6,6 +6,9 @@ import Auth from './Auth.jsx'
 import {API,getToken,saveTokens,clearTokens} from './api.js'
 import './styles.css'
 
+const theme=localStorage.getItem('cgpa-theme')||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')
+document.documentElement.dataset.theme=theme
+
 function Root(){
   const [tok,setTok]=useState(getToken())
   const out=()=>{

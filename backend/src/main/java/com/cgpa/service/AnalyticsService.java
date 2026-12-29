@@ -1,5 +1,6 @@
 package com.cgpa.service;
 import com.cgpa.dto.Api.*;
+import com.cgpa.dto.Dto.CreditRules;
 import com.cgpa.model.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +15,8 @@ public class AnalyticsService {
   @Transactional(readOnly = true)
   public Analytics build(Long uid) {
     var sems = repo.findByUserIdOrderByIdAsc(uid);
-    var summary = calc.summarize(sems);
+    var rules = rules(uid);
+    var summary = calc.summarize(sems, rules);
     Map<String, double[]> agg = new LinkedHashMap<>();   // key -> {points, credits, attempts}
     Map<String, String> label = new HashMap<>();
     Map<String, Integer> grades = new LinkedHashMap<>();
@@ -26,7 +28,7 @@ public class AnalyticsService {
       a[0] += x.credits * x.gp; a[1] += x.credits; a[2]++;
       grades.merge(x.grade, 1, Integer::sum);
       attempted += x.credits;
-      if (x.gp > 0) earned += x.credits;
+      if (x.gp >= rules.passGp()) earned += x.credits;
     }
     List<SubjectStat> stats = agg.entrySet().stream().filter(e -> e.getValue()[1] > 0)
         .map(e -> new SubjectStat(label.get(e.getKey()), e.getValue()[0] / e.getValue()[1], e.getValue()[1], (int) e.getValue()[2]))
@@ -49,5 +51,16 @@ public class AnalyticsService {
     }
     return String.format(Locale.ROOT, "CGPA %.2f over %d semesters and %.0f credits. Strongest subject: %s. Needs attention: %s.%s",
         s.cgpa(), rows.size(), s.credits(), stats.get(0).name(), stats.get(stats.size() - 1).name(), trend);
+  }
+
+  private CreditRules rules(Long uid) {
+    return users.findById(uid)
+        .map(u -> new CreditRules(u.countFailedCredits == null || u.countFailedCredits, u.passPoints == null ? 1.0 : u.passPoints))
+        .orElse(CreditRules.DEFAULT);
+  }
+
+  @Transactional(readOnly = true)
+  public com.cgpa.dto.Dto.Summary summary(Long uid) {
+    return calc.summarize(repo.findByUserIdOrderByIdAsc(uid), rules(uid));
   }
 }

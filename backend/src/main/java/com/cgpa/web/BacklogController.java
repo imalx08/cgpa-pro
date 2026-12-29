@@ -17,6 +17,8 @@ public class BacklogController {
   public BacklogOut create(@Valid @RequestBody BacklogIn in, Authentication a) { return svc.create(ApiSupport.uid(a), in); }
   @PutMapping("/{id}")
   public BacklogOut update(@PathVariable Long id, @Valid @RequestBody BacklogIn in, Authentication a) { return svc.update(ApiSupport.uid(a), id, in); }
+  @PostMapping("/{id}/clear")
+  public BacklogOut clear(@PathVariable Long id, @Valid @RequestBody ClearIn in, Authentication a) { return svc.clear(ApiSupport.uid(a), id, in); }
   @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
   public void delete(@PathVariable Long id, Authentication a) { svc.delete(ApiSupport.uid(a), id); }
 }

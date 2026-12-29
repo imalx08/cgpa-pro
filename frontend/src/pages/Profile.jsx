@@ -13,13 +13,16 @@ const parse=t=>{
 
 export default function Profile({profile,setProfile}){
   const [p,setP]=useState({name:profile.name||'',degree:profile.degree||'',branch:profile.branch||'',scale:profile.scale,
-    target:profile.target??8.5,backlogRule:profile.backlogRule||'replace',requiredCredits:profile.requiredCredits??160})
+    target:profile.target??8.5,backlogRule:profile.backlogRule||'replace',requiredCredits:profile.requiredCredits??160,countFailedCredits:profile.countFailedCredits??true,passPoints:profile.passPoints??1})
   const [scales,setScales]=useState([]),[ns,setNs]=useState({name:'',text:''})
   const [pw,setPw]=useState({oldPassword:'',newPassword:''}),[msg,setMsg]=useState(''),[smsg,setSmsg]=useState(''),[pmsg,setPmsg]=useState('')
   const loadScales=()=>api('/scales').then(setScales).catch(()=>{})
+  const [rmsg,setRmsg]=useState('')
+  const recalc=()=>api('/semesters/recalculate','POST').then(d=>setRmsg(
+    `Updated ${d.updated} subject${d.updated===1?'':'s'}`+(d.skipped.length?`; ${d.skipped.length} skipped (grade not in this system): ${d.skipped.join(', ')}`:''))).catch(e=>setRmsg(e.message))
   useEffect(()=>{loadScales()},[])
   const set=(k,v)=>{setP({...p,[k]:v});setMsg('')}
-  const save=()=>api('/profile','PUT',{...p,target:+p.target,requiredCredits:+p.requiredCredits}).then(d=>{setProfile(d);setMsg('Saved ✓')}).catch(e=>setMsg(e.message))
+  const save=()=>api('/profile','PUT',{...p,target:+p.target,requiredCredits:+p.requiredCredits,passPoints:+p.passPoints}).then(d=>{setProfile(d);setMsg('Saved ✓')}).catch(e=>setMsg(e.message))
   const addScale=async()=>{
     try{await api('/scales','POST',{name:ns.name,points:parse(ns.text)});setNs({name:'',text:''});setSmsg('Grading system added ✓');loadScales()}
     catch(e){setSmsg(e.message)}}
@@ -42,6 +45,12 @@ export default function Profile({profile,setProfile}){
       <p className="muted" style={{fontSize:'.8rem'}}>Grade points are worked out by the server from the grading system you pick when you save a semester. Semesters already saved keep their points.</p>
       <div className="actions">{Object.entries(profile.grades).map(([g,v])=><span className="chip" key={g}>{g} = {v}</span>)}</div>
       <div className="actions"><button className="p" onClick={save}>Save profile</button><small>{msg}</small></div></section>
+    <section className="card"><h2>Credit rules</h2>
+      <label className="check"><input type="checkbox" checked={p.countFailedCredits} onChange={e=>set('countFailedCredits',e.target.checked)}/>Count failed subjects' credits in CGPA</label>
+      <div className="fields"><label>Pass mark (minimum grade points)<input type="number" step="0.1" value={p.passPoints} onChange={e=>set('passPoints',e.target.value)}/></label></div>
+      <p className="muted" style={{fontSize:'.8rem'}}>When switched off, subjects below the pass mark are left out of SGPA and CGPA. Save your profile to apply this.</p>
+      <div className="actions"><button onClick={recalc}>Recalculate saved grades</button><small>{rmsg}</small></div>
+      <p className="muted" style={{fontSize:'.8rem'}}>After changing your grading system, recalculate so earlier semesters use the new points.</p></section>
     <section className="card"><h2>Custom grading systems</h2>
       <p className="muted" style={{margin:'0 0 10px'}}>Different university? Define your own letters and points, then pick it above.</p>
       {custom.map(s=><div className="saved" key={s.id}><span>{s.name}: {Object.entries(s.points).map(([g,v])=>`${g}=${v}`).join(', ')}</span>

@@ -31,6 +31,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
   protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
       throws ServletException, IOException {
     long now = System.currentTimeMillis();
+    if (hits.size() > 5000) hits.values().removeIf(d -> { synchronized (d) { return d.isEmpty() || now - d.peekLast() > 60_000; } });
     Deque<Long> q = hits.computeIfAbsent(req.getRemoteAddr(), k -> new ArrayDeque<>());
     boolean blocked;
     synchronized (q) {

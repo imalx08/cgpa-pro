@@ -85,7 +85,7 @@ public class SemesterService {
   public Page<SubjectView> subjects(Long uid, Pageable p) {
     List<SubjectView> all = new ArrayList<>();
     for (var s : repo.findByUserIdOrderByIdAsc(uid))
-      for (var x : s.subjects) all.add(new SubjectView(s.id, s.name, x.name, x.code, x.credits, x.grade, x.gp));
+      for (var x : s.subjects) all.add(new SubjectView(x.id, s.id, s.name, x.name, x.code, x.credits, x.grade, x.gp));
     Comparator<SubjectView> cmp = null;
     for (var o : p.getSort()) {
       Comparator<SubjectView> c = switch (o.getProperty()) {
@@ -104,5 +104,25 @@ public class SemesterService {
     int from = (int) Math.min(p.getOffset(), all.size());
     int to = Math.min(from + p.getPageSize(), all.size());
     return new PageImpl<>(all.subList(from, to), p, all.size());
+  }
+
+  /** Re-reads every grade label against the current grading system and refreshes the stored grade points. */
+  @Transactional
+  public RecalcOut recalculate(Long uid) {
+    var user = users.findById(uid).orElseThrow(() -> ApiException.unauthorized("Unknown user"));
+    var scale = scales.resolve(uid, user.scale);
+    int updated = 0, unchanged = 0;
+    List<String> skipped = new ArrayList<>();
+    for (var s : repo.findByUserIdOrderByIdAsc(uid)) {
+      for (var x : s.subjects) {
+        Double gp = scale.get(x.grade);
+        if (gp == null) skipped.add(s.name + ": " + x.name + " (" + x.grade + ")");
+        else if (Double.compare(gp, x.gp) != 0) { x.gp = gp; updated++; }
+        else unchanged++;
+      }
+      repo.save(s);
+    }
+    log.info("semester.recalculated userId={} updated={} skipped={}", uid, updated, skipped.size());
+    return new RecalcOut(updated, unchanged, skipped);
   }
 }

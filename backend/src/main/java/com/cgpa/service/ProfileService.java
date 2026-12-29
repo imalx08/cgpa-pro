@@ -1,5 +1,6 @@
 package com.cgpa.service;
 import com.cgpa.dto.Api.*;
+import com.cgpa.dto.Dto.CreditRules;
 import com.cgpa.exception.ApiException;
 import com.cgpa.model.*;
 import org.slf4j.Logger;
@@ -21,6 +22,7 @@ public class ProfileService {
   private ProfileOut out(User u) {
     return new ProfileOut(u.email, u.name, u.degree, u.branch, u.scale == null ? ScaleService.DEFAULT : u.scale, u.target,
         u.backlogRule == null ? "replace" : u.backlogRule, u.requiredCredits == null ? 160.0 : u.requiredCredits,
+        u.countFailedCredits == null || u.countFailedCredits, u.passPoints == null ? 1.0 : u.passPoints,
         scales.resolve(u.id, u.scale));
   }
 
@@ -37,6 +39,8 @@ public class ProfileService {
     if (in.target() != null) u.target = in.target();
     if (in.backlogRule() != null) u.backlogRule = in.backlogRule();
     if (in.requiredCredits() != null) u.requiredCredits = in.requiredCredits();
+    if (in.countFailedCredits() != null) u.countFailedCredits = in.countFailedCredits();
+    if (in.passPoints() != null) u.passPoints = in.passPoints();
     users.save(u);
     log.info("profile.updated userId={}", uid);
     return out(u);
@@ -50,5 +54,11 @@ public class ProfileService {
     users.save(u);
     refresh.revokeAll(uid);   // every other session must log in again
     log.info("profile.password.changed userId={}", uid);
+  }
+
+  @Transactional(readOnly = true)
+  public CreditRules rules(Long uid) {
+    var u = me(uid);
+    return new CreditRules(u.countFailedCredits == null || u.countFailedCredits, u.passPoints == null ? 1.0 : u.passPoints);
   }
 }

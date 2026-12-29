@@ -21,7 +21,10 @@ public class CalcService {
     return remCr <= 0 ? 0 : (target * (cr + remCr) - cg * cr) / remCr;
   }
   public Res analyze(Req r) {
-    var subs = r.subjects() == null ? List.<Subject>of() : r.subjects();
+    var all = r.subjects() == null ? List.<Subject>of() : r.subjects();
+    boolean countFailed = r.countFailed() == null || r.countFailed();
+    double passGp = r.passGp() == null ? 1.0 : r.passGp();
+    var subs = countFailed ? all : all.stream().filter(x -> x.gp() >= passGp).toList();
     double sg = sgpa(subs), cur = 0, pts = 0;
     for (var x : subs) { cur += x.credits(); pts += x.credits() * x.gp(); }
     double cg = merge(r.prevCgpa(), r.prevCredits(), pts, cur), done = r.prevCredits() + cur;
@@ -36,12 +39,14 @@ public class CalcService {
   }
 
   /** Per-semester SGPA, running CGPA (credit-weighted) and best/lowest semester. */
-  public Summary summarize(List<Semester> list) {
+  public Summary summarize(List<Semester> list) { return summarize(list, CreditRules.DEFAULT); }
+
+  public Summary summarize(List<Semester> list, CreditRules rules) {
     List<SemRow> rows = new ArrayList<>();
     double pts = 0, cr = 0; SemRow best = null, low = null;
     for (var s : list) {
       double c = 0, p = 0;
-      for (var x : s.subjects) { c += x.credits; p += x.credits * x.gp; }
+      for (var x : s.subjects) if (rules.countFailed() || x.gp >= rules.passGp()) { c += x.credits; p += x.credits * x.gp; }
       if (c == 0) continue;
       pts += p; cr += c;
       var row = new SemRow(s.id, s.name, p / c, c, pts / cr);
