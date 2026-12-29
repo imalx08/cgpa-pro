@@ -13,6 +13,8 @@ const scales=[{id:null,name:'Standard 10-point',builtIn:true,points:{O:10}}]
 beforeEach(()=>{
   api.mockImplementation(async (path,method)=>{
     if(path==='/scales'&&!method)return scales
+    if(path==='/share'&&!method)return {enabled:false,token:null}
+    if(path==='/share'&&method==='POST')return {enabled:true,token:'tok123'}
     if(path==='/profile'&&method==='PUT')return {...profile,countFailedCredits:false}
     if(path==='/semesters/recalculate')return {updated:2,unchanged:1,skipped:[]}
     return {}
@@ -50,5 +52,13 @@ describe('Profile',()=>{
     render(<Profile profile={profile} setProfile={()=>{}}/>)
     await userEvent.click(screen.getByRole('button',{name:'Recalculate saved grades'}))
     expect(await screen.findByText('Updated 2 subjects')).toBeTruthy()
+  })
+
+  it('turns on sharing and shows the public link',async()=>{
+    render(<Profile profile={profile} setProfile={()=>{}}/>)
+    await userEvent.click(screen.getByRole('button',{name:'Turn on sharing'}))
+    const input=await screen.findByDisplayValue(/#\/share\/tok123$/)
+    expect(input.readOnly).toBe(true)
+    expect(screen.getByRole('button',{name:'Turn off'})).toBeTruthy()
   })
 })

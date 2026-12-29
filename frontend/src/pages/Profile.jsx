@@ -20,7 +20,11 @@ export default function Profile({profile,setProfile}){
   const [rmsg,setRmsg]=useState('')
   const recalc=()=>api('/semesters/recalculate','POST').then(d=>setRmsg(
     `Updated ${d.updated} subject${d.updated===1?'':'s'}`+(d.skipped.length?`; ${d.skipped.length} skipped (grade not in this system): ${d.skipped.join(', ')}`:''))).catch(e=>setRmsg(e.message))
-  useEffect(()=>{loadScales()},[])
+  const [share,setShare]=useState({enabled:false,token:null}),[shmsg,setShmsg]=useState('')
+  const loadShare=()=>api('/share').then(setShare).catch(()=>{})
+  const link=share.token?`${window.location.origin}/#/share/${share.token}`:''
+  const copy=()=>navigator.clipboard.writeText(link).then(()=>setShmsg('Copied ✓')).catch(()=>setShmsg('Select the link and copy it'))
+  useEffect(()=>{loadScales();loadShare()},[])
   const set=(k,v)=>{setP({...p,[k]:v});setMsg('')}
   const save=()=>api('/profile','PUT',{...p,target:+p.target,requiredCredits:+p.requiredCredits,passPoints:+p.passPoints}).then(d=>{setProfile(d);setMsg('Saved ✓')}).catch(e=>setMsg(e.message))
   const addScale=async()=>{
@@ -60,6 +64,14 @@ export default function Profile({profile,setProfile}){
         <label>Grades and points<input value={ns.text} placeholder="S=10, A=9, B=8, C=7, D=6, F=0" onChange={e=>setNs({...ns,text:e.target.value})}/></label>
       </div>
       <div className="actions"><button onClick={addScale}>Add grading system</button><small>{smsg}</small></div></section>
+    <section className="card"><h2>Share your progress</h2>
+      <p className="muted" style={{margin:'0 0 10px',fontSize:'.85rem'}}>Anyone with the link can see your name, degree, CGPA and semester SGPAs. They cannot see your email, subjects or grades, and they cannot change anything.</p>
+      {share.enabled&&<div className="fields"><label>Your link<input readOnly value={link} onFocus={e=>e.target.select()}/></label></div>}
+      <div className="actions">
+        <button className="p" onClick={()=>api('/share','POST').then(s=>{setShare(s);setShmsg('')}).catch(e=>setShmsg(e.message))}>{share.enabled?'Create a new link':'Turn on sharing'}</button>
+        {share.enabled&&<><button onClick={copy}>Copy link</button>
+          <button onClick={()=>api('/share','DELETE').then(()=>{setShare({enabled:false,token:null});setShmsg('Sharing is off')}).catch(e=>setShmsg(e.message))}>Turn off</button></>}
+        <small>{shmsg}</small></div></section>
     <section className="card"><h2>Change password</h2>
       <div className="fields">
         <label>Current password<input type="password" value={pw.oldPassword} onChange={e=>setPw({...pw,oldPassword:e.target.value})}/></label>

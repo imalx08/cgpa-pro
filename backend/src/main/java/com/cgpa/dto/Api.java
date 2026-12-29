@@ -46,6 +46,12 @@ public class Api {
   public record ClearIn(@NotBlank @Size(max = 10) String grade, Long semesterId) {}
   public record RecalcOut(int updated, int unchanged, List<String> skipped) {}
 
+  public record SessionOut(String accessToken, String email) {}
+  public record ForgotIn(@NotBlank @Email @Size(max = 200) String email) {}
+  public record ResetIn(@NotBlank String token, @NotBlank @Size(min = 6, max = 100) String newPassword) {}
+  public record ShareOut(boolean enabled, String token) {}
+  public record PublicOut(String name, String degree, String branch, Dto.Summary summary) {}
+
   public record SubjectStat(String name, double avgGp, double credits, int attempts) {}
   public record GradeCount(String grade, int count) {}
   public record CreditProgress(double attempted, double earned, double required, double percent) {}

@@ -37,7 +37,7 @@ public class SecurityConfig {
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(a -> a
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-            .requestMatchers("/error", "/api/v1/auth/**", "/api/v1/analyze",
+            .requestMatchers("/error", "/api/v1/auth/**", "/api/v1/public/**", "/api/v1/analyze",
                 "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
             .anyRequest().authenticated())
         .exceptionHandling(e -> e.authenticationEntryPoint((q, r, x) -> r.sendError(401)))

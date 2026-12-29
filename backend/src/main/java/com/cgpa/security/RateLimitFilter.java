@@ -12,19 +12,26 @@ import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Sliding-window limiter (per client IP, per minute) for login, register, refresh and password change. */
+/**
+ * Sliding-window limiter, per client IP per minute: sign-in, register, refresh, reset and password change
+ * use the configured limit; the public share page allows six times as many.
+ */
 @Component
 public class RateLimitFilter extends OncePerRequestFilter {
   private final int limit;
   private final Map<String, Deque<Long>> hits = new ConcurrentHashMap<>();
   public RateLimitFilter(@Value("${app.rate-limit:10}") int limit) { this.limit = limit; }
 
+  private static boolean isPublic(HttpServletRequest r) {
+    return "GET".equals(r.getMethod()) && r.getRequestURI().startsWith("/api/v1/public/");
+  }
+
   @Override
   protected boolean shouldNotFilter(HttpServletRequest r) {
     String p = r.getRequestURI();
     boolean auth = "POST".equals(r.getMethod()) && p.startsWith("/api/v1/auth/");
     boolean pw = "PUT".equals(r.getMethod()) && p.equals("/api/v1/profile/password");
-    return !(auth || pw);
+    return !(auth || pw || isPublic(r));
   }
 
   @Override
@@ -32,11 +39,13 @@ public class RateLimitFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     long now = System.currentTimeMillis();
     if (hits.size() > 5000) hits.values().removeIf(d -> { synchronized (d) { return d.isEmpty() || now - d.peekLast() > 60_000; } });
-    Deque<Long> q = hits.computeIfAbsent(req.getRemoteAddr(), k -> new ArrayDeque<>());
+    boolean pub = isPublic(req);
+    int max = pub ? limit * 6 : limit;
+    Deque<Long> q = hits.computeIfAbsent((pub ? "p:" : "a:") + req.getRemoteAddr(), k -> new ArrayDeque<>());
     boolean blocked;
     synchronized (q) {
       while (!q.isEmpty() && now - q.peekFirst() > 60_000) q.pollFirst();
-      blocked = q.size() >= limit;
+      blocked = q.size() >= max;
       if (!blocked) q.addLast(now);
     }
     if (blocked) {

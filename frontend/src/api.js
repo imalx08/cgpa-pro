@@ -1,16 +1,18 @@
-export const API = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api') + '/v1'
-export const getToken = () => localStorage.getItem('cgpa-token')
-export const hdr = () => ({ 'Content-Type': 'application/json', ...(getToken() ? { Authorization: 'Bearer ' + getToken() } : {}) })
-export const saveTokens = d => { localStorage.setItem('cgpa-token', d.accessToken); localStorage.setItem('cgpa-refresh', d.refreshToken) }
-export const clearTokens = () => { localStorage.removeItem('cgpa-token'); localStorage.removeItem('cgpa-refresh') }
+// Same-origin by default: the browser only talks to its own site, and /api is proxied to the backend
+// (Vite in development, a Vercel rewrite in production). That keeps the refresh cookie first-party.
+export const API = (import.meta.env.VITE_API_URL || '/api') + '/v1'
+
+// The access token lives only in memory. The long-lived refresh token is an HttpOnly cookie that
+// JavaScript cannot read, so a script injected into the page cannot steal a lasting session.
+let accessToken = null
+export const setAccessToken = t => { accessToken = t }
+export const hdr = () => ({ 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) })
 
 let pending = null
-/** Swaps the refresh token for a new access token. Concurrent callers share one request. */
-function refresh() {
-  const rt = localStorage.getItem('cgpa-refresh')
-  if (!rt) return Promise.resolve(false)
-  pending = pending || fetch(API + '/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: rt }) })
-    .then(async r => { if (!r.ok) return false; saveTokens(await r.json()); return true })
+/** Asks the server for a new access token using the refresh cookie. Concurrent callers share one request. */
+export function refresh() {
+  pending = pending || fetch(API + '/auth/refresh', { method: 'POST' })
+    .then(async r => { if (!r.ok) return false; accessToken = (await r.json()).accessToken; return true })
     .catch(() => false)
     .finally(() => { pending = null })
   return pending

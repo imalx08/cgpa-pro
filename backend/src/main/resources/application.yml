@@ -18,6 +18,10 @@ jwt:
   access-minutes: 15
 app:
   rate-limit: ${RATE_LIMIT:10}
+  cookie-secure: ${COOKIE_SECURE:false}
+  cookie-samesite: ${COOKIE_SAMESITE:Strict}
+  url: ${APP_URL:http://localhost:5173}
+  mail-from: ${MAIL_FROM:no-reply@cgpa-pro.local}
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

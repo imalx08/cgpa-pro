@@ -12,4 +12,5 @@ public class User {
   public Double requiredCredits = 160.0;
   public Boolean countFailedCredits = true;
   public Double passPoints = 1.0;
+  public String shareToken;
 }
